@@ -2,7 +2,7 @@ import { initializeApp, type FirebaseApp } from "firebase/app";
 import { getAI, GoogleAIBackend, type AI } from "firebase/ai";
 import {
   initializeAppCheck,
-  ReCaptchaV3Provider,
+  ReCaptchaEnterpriseProvider,
   type AppCheck,
 } from "firebase/app-check";
 import { getAuth, signInAnonymously, type Auth, type User } from "firebase/auth";
@@ -74,7 +74,7 @@ export function getFirebaseBundle(): FirebaseBundle {
   });
 
   // Configure Firebase App Check (required by Firebase AI Logic).
-  // Debug tokens are permitted only in local dev / localhost so production Hosting builds use ReCaptchaV3Provider cleanly.
+  // Debug tokens are permitted only in local dev / localhost so production Hosting builds use ReCaptchaEnterpriseProvider (Google Cloud Fraud Defense) cleanly.
   let appCheck: AppCheck | null = null;
   const debugTokenEnv = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;
   const recaptchaSiteKey = import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY;
@@ -90,10 +90,10 @@ export function getFirebaseBundle(): FirebaseBundle {
   }
 
   if (recaptchaSiteKey || useLocalDebugToken) {
-    // ReCaptchaV3Provider accepts a placeholder key when debug mode is active locally.
+    // ReCaptchaEnterpriseProvider accepts a placeholder key when debug mode is active locally.
     const siteKey = recaptchaSiteKey || "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI";
     appCheck = initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(siteKey),
+      provider: new ReCaptchaEnterpriseProvider(siteKey),
       isTokenAutoRefreshEnabled: true,
     });
   }

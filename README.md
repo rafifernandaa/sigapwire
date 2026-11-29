@@ -37,7 +37,7 @@ Firebase AI Logic is imported and invoked directly at runtime across all three p
 
 | Firebase Service | Runtime Integration |
 | :--- | :--- |
-| **Firebase App Check** | Web: `ReCaptchaV3Provider` in production Hosting + localhost-only debug token guard ([web/src/lib/firebase.ts](./web/src/lib/firebase.ts)). Android: `DebugAppCheckProviderFactory` ([SigapWireApp.kt](./android/app/src/main/kotlin/dev/sigapwire/android/SigapWireApp.kt)). Apple: `AppCheckDebugProviderFactory` ([FirestoreSyncService.swift](./apple/SigapWireApple/Services/FirestoreSyncService.swift)). |
+| **Firebase App Check** | Web: `ReCaptchaEnterpriseProvider` (Google Cloud Fraud Defense) in production Hosting + localhost-only debug token guard ([web/src/lib/firebase.ts](./web/src/lib/firebase.ts)). Android: `DebugAppCheckProviderFactory` ([SigapWireApp.kt](./android/app/src/main/kotlin/dev/sigapwire/android/SigapWireApp.kt)). Apple: `AppCheckDebugProviderFactory` ([FirestoreSyncService.swift](./apple/SigapWireApple/Services/FirestoreSyncService.swift)). |
 | **Cloud Firestore** | Persistent local offline cache (`persistentLocalCache` / `PersistentCacheSettings`), atomic `writeBatch` commits for publish and promotion flows, and real-time cross-platform sync across 5 schema-validated collections (`incidents`, `intakes`, `dispatches`, `verification_tasks`, `area_knowledge`) with optional SHA-256 provenance fields enforced by [firestore.rules](./firestore.rules). |
 | **Firebase Authentication** | Silent Anonymous Auth (`signInAnonymously`) across Web, Android, and Apple so responders and judges connect immediately with zero sign-up friction while Firestore rules enforce `request.auth != null` and owner UID checks. |
 | **Firebase Remote Config** | Runtime model ID configuration (`cloud_model_fast`, `cloud_model_synthesis`, `cloud_model_deep`, `cloud_model_tts`, `cloud_model_tts_fallback`) across Web, Android, and Apple without requiring client redeploys. |
@@ -157,7 +157,7 @@ cp .env.example .env.local
 npm install
 npm run dev
 ```
-1. Keep `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN=true` for local `localhost` / `127.0.0.1` testing. On production Hosting builds, [web/src/lib/firebase.ts](./web/src/lib/firebase.ts) automatically disables debug tokens and uses `ReCaptchaV3Provider` (`VITE_FIREBASE_RECAPTCHA_SITE_KEY`).
+1. Keep `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN=true` for local `localhost` / `127.0.0.1` testing. On production Hosting builds, [web/src/lib/firebase.ts](./web/src/lib/firebase.ts) automatically disables debug tokens and uses `ReCaptchaEnterpriseProvider` (`VITE_FIREBASE_RECAPTCHA_SITE_KEY`, Google Cloud Fraud Defense).
 2. Open `http://localhost:5173`, copy the printed `AppCheck debug token` UUID from Chrome DevTools Console, and register it in **Firebase Console > App Check > Apps > Manage debug tokens**.
 3. Click **Download Nano** / **Prepare On-Device Gemini Nano** in the top bar (if not already downloaded) to enable offline on-device inference.
 
