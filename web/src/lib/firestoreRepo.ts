@@ -20,6 +20,7 @@ import {
   PROVENANCE_CODE_REGEX,
   SHA256_HEX_REGEX,
 } from "./crisisProvenance.ts";
+import { clampStringListToBudget } from "./firestoreBounds.ts";
 import { ensureAnonymousAuth, getFirebaseBundle } from "./firebase";
 import type {
   AreaKnowledgeCategory,
@@ -49,13 +50,6 @@ function clampString(val: string | undefined, maxLen: number, fallback = "N/A"):
   return cleaned.slice(0, maxLen);
 }
 
-function clampStringList(arr: string[] | undefined, maxItems = 20): string[] {
-  return (arr ?? [])
-    .map((s) => String(s ?? "").trim())
-    .filter(Boolean)
-    .slice(0, maxItems);
-}
-
 function sanitizeSources(sources: GroundingSource[] | undefined): GroundingSource[] {
   return (sources ?? [])
     .filter(
@@ -63,6 +57,7 @@ function sanitizeSources(sources: GroundingSource[] | undefined): GroundingSourc
         s &&
         typeof s.uri === "string" &&
         /^https?:\/\/\S+$/.test(s.uri.trim()) &&
+        s.uri.trim().length >= 8 &&
         s.uri.trim().length <= 4096,
     )
     .slice(0, 15)
@@ -249,11 +244,11 @@ function sanitizeStructured(s: StructuredIntakeData) {
     severity: s.severity,
     summaryId: clampString(s.summaryId, 2000, "Ringkasan sedang diproses."),
     summaryEn: clampString(s.summaryEn, 2000, "Summary in progress."),
-    keyFacts: clampStringList(s.keyFacts),
-    urgentNeeds: clampStringList(s.urgentNeeds),
-    verificationGaps: clampStringList(s.verificationGaps),
+    keyFacts: clampStringListToBudget(s.keyFacts, 20, 4000),
+    urgentNeeds: clampStringListToBudget(s.urgentNeeds, 20, 3000),
+    verificationGaps: clampStringListToBudget(s.verificationGaps, 20, 3000),
     rumorVerdict: s.rumorVerdict,
-    panicSignals: clampStringList(s.panicSignals),
+    panicSignals: clampStringListToBudget(s.panicSignals, 20, 3000),
     groundingSources: sanitizeSources(s.groundingSources),
     searchEntryPointHtml: sanitizeOptionalHtml(s.searchEntryPointHtml),
   };
@@ -371,30 +366,33 @@ export async function publishDispatchToFirestore(
       : null;
 
   const payload = {
-    incidentId: dispatch.incidentId,
+    incidentId: dispatch.incidentId.trim(),
     dispatchNumber: Math.max(1, Math.min(100000, Math.round(dispatch.dispatchNumber))),
     severity: dispatch.severity,
-    sourceIntakeIds: dispatch.sourceIntakeIds.slice(0, 30),
+    sourceIntakeIds: dispatch.sourceIntakeIds
+      .map((id) => id.trim())
+      .filter((id) => /^[a-zA-Z0-9_-]+$/.test(id))
+      .slice(0, 30),
     inferenceSource: dispatch.inferenceSource,
     communityAlertId: {
       title: clampString(dispatch.communityAlertId.title, 300),
       whatHappened: clampString(dispatch.communityAlertId.whatHappened, 3000),
-      doNow: clampStringList(dispatch.communityAlertId.doNow),
-      avoid: clampStringList(dispatch.communityAlertId.avoid),
+      doNow: clampStringListToBudget(dispatch.communityAlertId.doNow, 20, 4000),
+      avoid: clampStringListToBudget(dispatch.communityAlertId.avoid, 20, 4000),
       whatsappShortText: clampString(dispatch.communityAlertId.whatsappShortText, 2000),
     },
     mediaPressReleaseId: {
       headline: clampString(dispatch.mediaPressReleaseId.headline, 300),
       dateline: clampString(dispatch.mediaPressReleaseId.dateline, 200),
       body: clampString(dispatch.mediaPressReleaseId.body, 10000),
-      keyMetrics: clampStringList(dispatch.mediaPressReleaseId.keyMetrics),
+      keyMetrics: clampStringListToBudget(dispatch.mediaPressReleaseId.keyMetrics, 20, 4000),
     },
     globalSitrepEn: {
       headline: clampString(dispatch.globalSitrepEn.headline, 300),
       executiveSummary: clampString(dispatch.globalSitrepEn.executiveSummary, 5000),
-      impactOverview: clampStringList(dispatch.globalSitrepEn.impactOverview),
-      priorityNeeds: clampStringList(dispatch.globalSitrepEn.priorityNeeds),
-      informationGaps: clampStringList(dispatch.globalSitrepEn.informationGaps),
+      impactOverview: clampStringListToBudget(dispatch.globalSitrepEn.impactOverview, 20, 5000),
+      priorityNeeds: clampStringListToBudget(dispatch.globalSitrepEn.priorityNeeds, 20, 4000),
+      informationGaps: clampStringListToBudget(dispatch.globalSitrepEn.informationGaps, 20, 4000),
     },
     debunkCard: {
       hasRumorAlert: hasRumor,
@@ -428,7 +426,7 @@ export async function publishDispatchToFirestore(
   batch.set(dispatchRef, payload);
 
   const eligibleIntakes = sourceIntakesToMark.filter(
-    (item) => item.status !== "INCLUDED_IN_DISPATCH",
+    (item) => item.status !== "INCLUDED_IN_DISPATCH" && !item.pendingSync,
   );
   for (const item of eligibleIntakes) {
     batch.update(doc(db, "intakes", item.id), {
@@ -437,8 +435,49 @@ export async function publishDispatchToFirestore(
     });
   }
 
-  await batch.commit();
-  return dispatchRef.id;
+  try {
+    await batch.commit();
+    return dispatchRef.id;
+  } catch (err) {
+    const code =
+      err && typeof err === "object" && "code" in err
+        ? String((err as { code?: unknown }).code ?? "")
+        : "";
+    const msg = err instanceof Error ? err.message : String(err);
+    const isPermDenied =
+      code === "permission-denied" ||
+      msg.toLowerCase().includes("insufficient permissions");
+
+    if (!isPermDenied) {
+      throw err;
+    }
+
+    // Isolate whether a legacy intake status update caused the batch permission failure
+    // vs the dispatch payload itself, so one older intake cannot block publication.
+    try {
+      await setDoc(dispatchRef, payload);
+    } catch (dispatchErr) {
+      const detail =
+        dispatchErr instanceof Error
+          ? dispatchErr.message
+          : String(dispatchErr);
+      throw new Error(
+        `Missing or insufficient permissions while writing Dispatch #${payload.dispatchNumber} (incident=${payload.incidentId}, verdict=${payload.debunkCard.verdict}, sources=${payload.debunkCard.sources.length}, intakeIds=${payload.sourceIntakeIds.length}): ${detail}`,
+      );
+    }
+
+    if (eligibleIntakes.length > 0) {
+      await Promise.allSettled(
+        eligibleIntakes.map((item) =>
+          updateDoc(doc(db, "intakes", item.id), {
+            status: "INCLUDED_IN_DISPATCH",
+            updatedAt: serverTimestamp(),
+          }),
+        ),
+      );
+    }
+    return dispatchRef.id;
+  }
 }
 
 export function subscribeVerificationTasks(
