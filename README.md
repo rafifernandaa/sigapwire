@@ -9,7 +9,7 @@
 - **Live Web App (Free Judge Access, No Login Required):** https://sigapwire-hybrid-ai.web.app
 - **Public Repository:** https://github.com/rafifernandaa/sigapwire
 - **Open-Source License:** MIT License — see [LICENSE](https://www.google.com/search?q=./LICENSE) (visible in the repository **About** sidebar)
-- **Event:** Built from scratch for **https://firebasehybridaihackathon.devpost.com/** (Nov 11 – Nov 30, 2026) using **Google Antigravity** and official **Firebase Agent Skills**
+- **Event:** Built from scratch for **https://firebasehybridaihackathon.devpost.com/** (Nov 19 – Nov 30, 2026) using **Google Antigravity** and official **Firebase Agent Skills**
 
 > **Disclaimer:** SigapWire is an independent open-source project built for the **https://firebasehybridaihackathon.devpost.com/** hackathon. Bundled disaster scenarios are synthetic drills (`SYNTHETIC DRILL`) and do not represent official agency statements.
 
@@ -152,7 +152,7 @@ Open **https://sigapwire-hybrid-ai.web.app** in **Chrome Desktop** (no login nee
 
 ## Summary of What Was Built During https://www.google.com/search?q=%23BuildHybridAI 2026
 
-SigapWire was created from scratch during the **Nov 11 – Nov 30, 2026** hackathon period:
+SigapWire was created from scratch during the **Nov 19 – Nov 30, 2026** hackathon period:
 
 - **Web Flagship (`web/`):** Vite + React 19 + TypeScript strict + Tailwind CSS v4 app with WCAG AA light/dark tokens ([DESIGN.md](https://www.google.com/search?q=./DESIGN.md)), live token-budget router meter, Hybrid Routing & Privacy Scorecard ([hybridScorecard.ts](https://www.google.com/search?q=./web/src/lib/hybridScorecard.ts)), offline drill simulation, deterministic Pre-Publish Safety Gate ([broadcastSafetyGate.ts](https://www.google.com/search?q=./web/src/lib/broadcastSafetyGate.ts)), closed-loop verification tasks & Area Knowledge context formatter ([areaKnowledgeContext.ts](https://www.google.com/search?q=./web/src/lib/areaKnowledgeContext.ts)), derived unified audit trail ([auditTrail.ts](https://www.google.com/search?q=./web/src/lib/auditTrail.ts)), EXIF-stripped SHA-256 Crisis Provenance Seals (`SIGAP-D{n}-{HEX6}`) + atomic `writeBatch` publishing ([crisisProvenance.ts](https://www.google.com/search?q=./web/src/lib/crisisProvenance.ts)), hyperlocal 7-language translation with numeric safety verification ([crisisTranslation.ts](https://www.google.com/search?q=./web/src/lib/crisisTranslation.ts)), Gemini TTS radio synthesis + WAV encoder ([audioWav.ts](https://www.google.com/search?q=./web/src/lib/audioWav.ts)), 32-scenario 4-pillar Hybrid Crisis Readiness Benchmark ([hybridEvalSuite.ts](https://www.google.com/search?q=./web/src/lib/hybridEvalSuite.ts) → [EVAL\_REPORT.md](https://www.google.com/search?q=./docs/EVAL_REPORT.md)), ADR ([ADR-001](https://www.google.com/search?q=./docs/decisions/ADR-001-crisis-provenance-and-hybrid-eval.md)), and Node unit tests (`web/tests/*.test.ts`).
 - **Android Field Companion (`android/`):** Kotlin + Jetpack Compose Material 3 app (live-verified on physical **Samsung Galaxy A55 5G / `SM-A556E`, Android 17**) with camera/gallery photo intake, `FirebaseAIOnDevice` readiness/download tracking, local PII scrubber, bounded `[AK-N]` prompt injection, inline `Open Field Checks (N)` replies, Stage 3 Google Search Grounding error/offline guidance, offline Firestore persistence, synced Light/Dark edge-to-edge bars ([Audit 004](https://www.google.com/search?q=./anti-slop/audit-004-2026-11-27.md)), and 5/5 JUnit tests (`HybridAiEngineTest.kt`).
