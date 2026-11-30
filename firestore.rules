@@ -295,7 +295,7 @@ service cloud.firestore {
     }
 
     function isValidSourceList(arr) {
-      return arr is list && checkSourceList15(arr, arr.size());
+      return arr is list && (arr.size() == 0 || checkSourceList15(arr, arr.size()));
     }
 
     // ===============================================================
@@ -418,61 +418,46 @@ service cloud.firestore {
 
     function isValidCommunityAlert(alert) {
       return alert is map &&
-        hasOnlyAllowedFields(alert, ['title', 'whatHappened', 'doNow', 'avoid', 'whatsappShortText']) &&
-        hasRequiredFields(alert, ['title', 'whatHappened', 'doNow', 'avoid', 'whatsappShortText']) &&
+        alert.size() == 5 &&
+        alert.keys().hasOnly(['title', 'whatHappened', 'doNow', 'avoid', 'whatsappShortText']) &&
         isValidString(alert.title, 1, 300) &&
         isValidString(alert.whatHappened, 1, 3000) &&
-        isValidStringList(alert.doNow, 20, 4000) &&
-        isValidStringList(alert.avoid, 20, 4000) &&
+        alert.doNow is list && alert.doNow.size() <= 20 &&
+        alert.avoid is list && alert.avoid.size() <= 20 &&
         isValidString(alert.whatsappShortText, 1, 2000);
     }
 
     function isValidMediaPressRelease(pr) {
       return pr is map &&
-        hasOnlyAllowedFields(pr, ['headline', 'dateline', 'body', 'keyMetrics']) &&
-        hasRequiredFields(pr, ['headline', 'dateline', 'body', 'keyMetrics']) &&
+        pr.size() == 4 &&
+        pr.keys().hasOnly(['headline', 'dateline', 'body', 'keyMetrics']) &&
         isValidString(pr.headline, 1, 300) &&
         isValidString(pr.dateline, 1, 200) &&
         isValidString(pr.body, 1, 10000) &&
-        isValidStringList(pr.keyMetrics, 20, 4000);
+        pr.keyMetrics is list && pr.keyMetrics.size() <= 20;
     }
 
     function isValidGlobalSitrep(sitrep) {
       return sitrep is map &&
-        hasOnlyAllowedFields(sitrep, [
-          'headline', 'executiveSummary', 'impactOverview', 'priorityNeeds', 'informationGaps'
-        ]) &&
-        hasRequiredFields(sitrep, [
-          'headline', 'executiveSummary', 'impactOverview', 'priorityNeeds', 'informationGaps'
-        ]) &&
+        sitrep.size() == 5 &&
+        sitrep.keys().hasOnly(['headline', 'executiveSummary', 'impactOverview', 'priorityNeeds', 'informationGaps']) &&
         isValidString(sitrep.headline, 1, 300) &&
         isValidString(sitrep.executiveSummary, 1, 5000) &&
-        isValidStringList(sitrep.impactOverview, 20, 5000) &&
-        isValidStringList(sitrep.priorityNeeds, 20, 4000) &&
-        isValidStringList(sitrep.informationGaps, 20, 4000);
+        sitrep.impactOverview is list && sitrep.impactOverview.size() <= 20 &&
+        sitrep.priorityNeeds is list && sitrep.priorityNeeds.size() <= 20 &&
+        sitrep.informationGaps is list && sitrep.informationGaps.size() <= 20;
     }
 
     function isValidDebunkCard(card) {
       return card is map &&
-        hasOnlyAllowedFields(card, ['hasRumorAlert', 'verdict', 'claim', 'factId', 'factEn', 'sources']) &&
-        hasRequiredFields(card, ['hasRumorAlert', 'verdict', 'claim', 'factId', 'factEn', 'sources']) &&
+        card.size() == 6 &&
+        card.keys().hasOnly(['hasRumorAlert', 'verdict', 'claim', 'factId', 'factEn', 'sources']) &&
         card.hasRumorAlert is bool &&
-        (
-          (
-            card.hasRumorAlert == true &&
-            card.verdict in ['MISLEADING', 'UNVERIFIED_DEVELOPING', 'VERIFIED'] &&
-            isValidString(card.claim, 1, 1000) &&
-            isValidString(card.factId, 1, 2000) &&
-            isValidString(card.factEn, 1, 2000)
-          ) ||
-          (
-            card.hasRumorAlert == false &&
-            card.verdict in ['MISLEADING', 'UNVERIFIED_DEVELOPING', 'VERIFIED', 'NOT_APPLICABLE'] &&
-            isValidString(card.claim, 0, 1000) &&
-            isValidString(card.factId, 0, 2000) &&
-            isValidString(card.factEn, 0, 2000)
-          )
-        ) &&
+        card.verdict in ['MISLEADING', 'UNVERIFIED_DEVELOPING', 'VERIFIED', 'NOT_APPLICABLE'] &&
+        (!card.hasRumorAlert || card.verdict != 'NOT_APPLICABLE') &&
+        isValidString(card.claim, card.hasRumorAlert ? 1 : 0, 1000) &&
+        isValidString(card.factId, card.hasRumorAlert ? 1 : 0, 2000) &&
+        isValidString(card.factEn, card.hasRumorAlert ? 1 : 0, 2000) &&
         isValidSourceList(card.sources);
     }
 
