@@ -112,7 +112,7 @@ let session = ai.generativeModelSession(
 ---
 
 ## Hybrid AI Routing Architecture
-![Architecture Overview](docs/arhitecture.png)
+![Architecture Overview](docs/arhitecture.jpg)
 | Stage | Firebase AI Logic Mode | Runtime Behavior |
 | :--- | :--- | :--- |
 | **1. Local Privacy Firewall** | `ONLY_ON_DEVICE` | Masks victim names, phone numbers, `@handles`, and street addresses locally, strips photo EXIF metadata, and computes local SHA-256 hashes before any cloud sync or verification, showing a live **Stayed Local vs. Cloud-Safe Output** diff. |
