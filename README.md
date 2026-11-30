@@ -123,7 +123,7 @@ let session = ai.generativeModelSession(
 
 ---
 
-## Judge Quick-Test Guide (Live Web App, ~3 Minutes)
+## Quick-Test Guide (Live Web App, ~3 Minutes)
 
 Open **https://sigapwire-hybrid-ai.web.app** in **Chrome Desktop** (no login needed; Silent Anonymous Auth starts automatically):
 
