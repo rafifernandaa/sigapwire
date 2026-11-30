@@ -165,21 +165,12 @@ SigapWire was created from scratch during the **Nov 19 – Nov 30, 2026** hackat
 
 ```text
 sigapwire/
-├── AGENTS.md                           # #BuildHybridAI 2026 rules, verification commands & boundaries
-├── DESIGN.md                           # WCAG AA verified light/dark color tokens & typography system
 ├── LICENSE                             # Open-source MIT license (auto-detected by GitHub About sidebar)
 ├── firebase.json                       # Hosting & Firestore config
 ├── firestore.rules                     # Schema-validated rules (incidents, intakes, dispatches, verification_tasks, area_knowledge)
 ├── firestore.indexes.json              # Composite indexes for Firestore queries
-├── anti-slop/                          # Delivery gate & WCAG contrast audit records
 ├── docs/
 │   ├── assets/architecture-diagram.jpg # Tri-platform Hybrid AI architecture diagram
-│   ├── decisions/ADR-001-crisis-provenance-and-hybrid-eval.md
-│   ├── ideas/broadcast-safety-gate.md
-│   ├── ideas/closed-loop-ops-memory.md
-│   ├── ideas/crisis-provenance-and-eval.md
-│   ├── ideas/sigapwire.md
-│   ├── EVAL_REPORT.md                  # Reproducible 32/32 Hybrid Crisis Readiness Benchmark report
 │   └── architecture.md                 # Tri-platform routing matrix & shared Firestore schema
 ├── web/                                # Flagship Web App (Vite, React 19, TypeScript, Tailwind v4, Firebase JS SDK v13)
 ├── android/                            # Field Companion (Kotlin, Jetpack Compose, Material 3, Firebase Android BoM)
