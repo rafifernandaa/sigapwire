@@ -20,7 +20,10 @@ import {
   PROVENANCE_CODE_REGEX,
   SHA256_HEX_REGEX,
 } from "./crisisProvenance.ts";
-import { clampStringListToBudget } from "./firestoreBounds.ts";
+import {
+  clampStringListToBudget,
+  diagnoseDispatchRuleViolations,
+} from "./firestoreBounds.ts";
 import { ensureAnonymousAuth, getFirebaseBundle } from "./firebase";
 import type {
   AreaKnowledgeCategory,
@@ -452,8 +455,15 @@ export async function publishDispatchToFirestore(
       throw err;
     }
 
-    // Isolate whether a legacy intake status update caused the batch permission failure
-    // vs the dispatch payload itself, so one older intake cannot block publication.
+    if (eligibleIntakes.length === 0) {
+      const violations = diagnoseDispatchRuleViolations(payload);
+      throw new Error(
+        `Missing or insufficient permissions while writing Dispatch #${payload.dispatchNumber} (uid=${user.uid}, incident=${payload.incidentId}, verdict=${payload.debunkCard.verdict}, sources=${payload.debunkCard.sources.length}, intakeIds=${payload.sourceIntakeIds.length}, ruleCheck=${violations.length ? violations.join(";") : "PASS"}): ${msg}`,
+      );
+    }
+
+    // Isolate whether a legacy/missing intake status update caused the batch permission failure
+    // so a broken intake document never blocks publishing a dispatch to Crisis Wire.
     try {
       await setDoc(dispatchRef, payload);
     } catch (dispatchErr) {
@@ -461,20 +471,24 @@ export async function publishDispatchToFirestore(
         dispatchErr instanceof Error
           ? dispatchErr.message
           : String(dispatchErr);
+      const violations = diagnoseDispatchRuleViolations(payload);
       throw new Error(
-        `Missing or insufficient permissions while writing Dispatch #${payload.dispatchNumber} (incident=${payload.incidentId}, verdict=${payload.debunkCard.verdict}, sources=${payload.debunkCard.sources.length}, intakeIds=${payload.sourceIntakeIds.length}): ${detail}`,
+        `Missing or insufficient permissions while writing Dispatch #${payload.dispatchNumber} (uid=${user.uid}, incident=${payload.incidentId}, verdict=${payload.debunkCard.verdict}, sources=${payload.debunkCard.sources.length}, intakeIds=${payload.sourceIntakeIds.length}, ruleCheck=${violations.length ? violations.join(";") : "PASS"}): ${detail}`,
       );
     }
 
-    if (eligibleIntakes.length > 0) {
-      await Promise.allSettled(
-        eligibleIntakes.map((item) =>
-          updateDoc(doc(db, "intakes", item.id), {
-            status: "INCLUDED_IN_DISPATCH",
-            updatedAt: serverTimestamp(),
-          }),
-        ),
-      );
+    for (const item of eligibleIntakes) {
+      try {
+        await updateDoc(doc(db, "intakes", item.id), {
+          status: "INCLUDED_IN_DISPATCH",
+          updatedAt: serverTimestamp(),
+        });
+      } catch (intakeErr) {
+        console.warn(
+          `[SigapWire] Skipped INCLUDED_IN_DISPATCH status update for intake ${item.id}:`,
+          intakeErr,
+        );
+      }
     }
     return dispatchRef.id;
   }

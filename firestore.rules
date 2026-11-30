@@ -625,17 +625,17 @@ service cloud.firestore {
         isValidIntake(request.resource.data, intakeId);
 
       // Allows either:
-      // 1. Original creator updating their own intake (immutable fields locked, no status regression), OR
-      // 2. Another authenticated responder device (e.g., Web Command Desk marking an Android/Apple intake)
+      // 1. Original creator updating their own intake (full schema validation, immutable fields locked, no status regression), OR
+      // 2. Another authenticated responder device (e.g., Web Command Desk marking an Android/Apple or legacy intake)
       //    performing ONLY a forward-only status transition (TRIAGED -> VERIFIED | INCLUDED_IN_DISPATCH,
-      //    or VERIFIED -> INCLUDED_IN_DISPATCH) with optional updatedAt timestamp.
+      //    or VERIFIED -> INCLUDED_IN_DISPATCH) with updatedAt timestamp.
       allow update: if isAuthenticated() &&
-        isValidIntake(request.resource.data, intakeId) &&
         (
           (
             isOwner(resource.data.createdBy) &&
             uidNotModified('createdBy') &&
             areImmutableFieldsUnchanged(['id', 'createdBy', 'createdAt', 'evidenceSha256']) &&
+            isValidIntake(request.resource.data, intakeId) &&
             (
               request.resource.data.status == resource.data.status ||
               isValidIntakeStatusTransition(resource.data.status, request.resource.data.status)
@@ -644,6 +644,8 @@ service cloud.firestore {
           (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
             isValidIntakeStatusTransition(resource.data.status, request.resource.data.status) &&
+            'updatedAt' in request.resource.data &&
+            request.resource.data.updatedAt is timestamp &&
             (!('updatedAt' in resource.data) || 'updatedAt' in request.resource.data)
           )
         );
