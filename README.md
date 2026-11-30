@@ -150,7 +150,7 @@ Open **https://sigapwire-hybrid-ai.web.app** in **Chrome Desktop** (no login nee
 
 ---
 
-## Summary of What Was Built During https://www.google.com/search?q=%23BuildHybridAI 2026
+## Summary of What Was Built During BuildHybridAI 2026
 
 SigapWire was created from scratch during the **Nov 19 – Nov 30, 2026** hackathon period:
 
