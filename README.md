@@ -11,7 +11,7 @@
 - **Open-Source License:** MIT License — see [LICENSE](https://www.google.com/search?q=./LICENSE) (visible in the repository **About** sidebar)
 - **Event:** Built from scratch for **https://firebasehybridaihackathon.devpost.com/** (Nov 11 – Nov 30, 2026) using **Google Antigravity** and official **Firebase Agent Skills**
 
-> **Disclaimer:** SigapWire is an independent open-source project built for the **https://www.google.com/search?q=%23BuildHybridAI 2026** hackathon. Bundled disaster scenarios are synthetic drills (`SYNTHETIC DRILL`) and do not represent official agency statements. No production API keys, live secrets, or real personal data are stored in this repository.
+> **Disclaimer:** SigapWire is an independent open-source project built for the **https://firebasehybridaihackathon.devpost.com/** hackathon. Bundled disaster scenarios are synthetic drills (`SYNTHETIC DRILL`) and do not represent official agency statements.
 
 
 
